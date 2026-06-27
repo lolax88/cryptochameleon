@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>🦎 CryptoChameleon</title>
+    <script src="https://cdn.jsdelivr.net/npm/phaser@3.70.0/dist/phaser.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #0a0a0f;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Segoe UI', sans-serif;
+            overflow: hidden;
+        }
+        #game-container {
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 0 40px rgba(139, 92, 246, 0.3);
+        }
+        #ui-overlay {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: space-between;
+            z-index: 10;
+            pointer-events: none;
+        }
+        .ui-box {
+            background: rgba(0,0,0,0.7);
+            padding: 8px 16px;
+            border-radius: 20px;
+            color: #fff;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .score { color: #fbbf24; }
+        .cham { color: #34d399; }
+        #wallet-btn {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, #8b5cf6, #6366f1);
+            color: white;
+            border: none;
+            padding: 12px 32px;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            z-index: 10;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        #wallet-btn:hover {
+            transform: translateX(-50%) scale(1.05);
+            box-shadow: 0 0 20px rgba(139, 92, 246, 0.5);
+        }
+        #wallet-btn:disabled {
+            background: #4b5563;
+            cursor: not-allowed;
+        }
+        #claim-btn {
+            position: absolute;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            border: none;
+            padding: 12px 32px;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            z-index: 10;
+            display: none;
+        }
+        #claim-btn:hover {
+            transform: translateX(-50%) scale(1.05);
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.5);
+        }
+        #game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.9);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            z-index: 20;
+            display: none;
+            border: 2px solid #8b5cf6;
+        }
+        #game-over h2 { color: #fff; margin-bottom: 10px; }
+        #game-over .final-score { color: #fbbf24; font-size: 48px; font-weight: bold; }
+        #game-over .reward { color: #34d399; font-size: 20px; margin: 15px 0; }
+        #restart-btn {
+            background: #8b5cf6;
+            color: white;
+            border: none;
+            padding: 12px 32px;
+            border-radius: 25px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+        #start-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 30;
+        }
+        #start-screen h1 {
+            font-size: 48px;
+            color: #fff;
+            margin-bottom: 10px;
+        }
+        #start-screen .logo {
+            font-size: 80px;
+            margin-bottom: 20px;
+        }
+        #start-screen p {
+            color: #9ca3af;
+            margin-bottom: 30px;
+            text-align: center;
+            max-width: 300px;
+        }
+        #start-btn {
+            background: linear-gradient(135deg, #8b5cf6, #6366f1);
+            color: white;
+            border: none;
+            padding: 16px 48px;
+            border-radius: 30px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        #start-screen .controls {
+            margin-top: 40px;
+            color: #6b7280;
+            font-size: 14px;
+        }
+        #start-screen .controls span {
+            background: rgba(255,255,255,0.1);
+            padding: 4px 12px;
+            border-radius: 8px;
+            margin: 0 4px;
+        }
+    </style>
+</head>
+<body>
+    <div id="start-screen">
+        <div class="logo">🦎</div>
+        <h1>CRYPTOCHAMELEON</h1>
+        <p>Match colors. Score high. Earn $CHAM tokens!</p>
+        <button id="start-btn">PLAY</button>
+        <div class="controls">
+            <span>SPACE</span> or <span>TAP</span> to change color
+        </div>
+    </div>
+
+    <div id="ui-overlay">
+        <div class="ui-box">Score: <span id="score-display" class="score">0</span></div>
+        <div class="ui-box">Best: <span id="best-display" class="cham">0</span></div>
+    </div>
+
+    <button id="wallet-btn">Connect Phantom</button>
+    <button id="claim-btn">Claim $CHAM Reward</button>
+
+    <div id="game-over">
+        <h2>GAME OVER</h2>
+        <div class="final-score" id="final-score">0</div>
+        <div class="reward" id="reward-display">Est. Reward: 0 $CHAM</div>
+        <button id="restart-btn">PLAY AGAIN</button>
+    </div>
+
+    <script>
+        // Game Configuration
+        const COLORS = {
+            red: 0xff4444,
+            blue: 0x4488ff,
+            green: 0x44ff88,
+            yellow: 0xffdd44,
+            purple: 0xdd44ff,
+            orange: 0xff8844
+        };
+        const COLOR_NAMES = Object.keys(COLORS);
+        const GAME_WIDTH = 400;
+        const GAME_HEIGHT = 600;
+
+        // Game state
+        let gameState = {
+            score: 0,
+            bestScore: parseInt(localStorage.getItem('cham_best') || '0'),
+            currentColor: 'green',
+            obstacles: [],
+            gameOver: false,
+            wallet: null,
+            multiplier: 1
+        };
+
+        // Phaser config
+        const config = {
+            type: Phaser.AUTO,
+            width: GAME_WIDTH,
+            height: GAME_HEIGHT,
+            parent: 'game-container',
+            backgroundColor: '#0a0a0f',
+            scene: {
+                preload: preload,
+                create: create,
+                update: update
+            }
+        };
+
+        const game = new Phaser.Game(config);
+        let chameleon, cursors, colorIndex = 2; // green = 2
+        let obstacles = null;
+        let particles, particleEmitter;
+        let bgColorIndex = 0;
+
+        function preload() {
+            // Create chameleon graphics
+            this.graphics = this.make.graphics({ x: 0, y: 0, add: false });
+        }
+
+        function create() {
+            // Background color strips
+            this.bgStrips = [];
+            for (let i = 0; i < 10; i++) {
+                const strip = this.add.rectangle(
+                    GAME_WIDTH / 2,
+                    i * 80 + 40,
+                    GAME_WIDTH,
+                    80,
+                    COLORS[COLOR_NAMES[bgColorIndex % COLOR_NAMES.length]]
+                );
+                this.bgStrips.push(strip);
+                bgColorIndex++;
+            }
+
+            // Create chameleon
+            chameleon = this.add.circle(GAME_WIDTH / 2, GAME_HEIGHT - 100, 25, COLORS.green);
+            chameleon.setStrokeStyle(3, 0xffffff, 0.5);
+
+            // Eyes
+            this.add.circle(GAME_WIDTH / 2 - 8, GAME_HEIGHT - 105, 5, 0xffffff);
+            this.add.circle(GAME_WIDTH / 2 + 8, GAME_HEIGHT - 105, 5, 0xffffff);
+            this.add.circle(GAME_WIDTH / 2 - 8, GAME_HEIGHT - 105, 2, 0x000000);
+            this.add.circle(GAME_WIDTH / 2 + 8, GAME_HEIGHT - 105, 2, 0x000000);
+
+            // Obstacle group
+            obstacles = this.physics.add.group();
+
+            // Spawn initial obstacles
+            for (let i = 0; i < 3; i++) {
+                spawnObstacle(this, i * 200 + 100);
+            }
+
+            // Physics
+            this.physics.add.overlap(chameleon, obstacles, hitObstacle, null, this);
+
+            // Particle effect for color change
+            particles = this.add.particles(0, 0, null, {
+                speed: { min: 50, max: 150 },
+                scale: { start: 0.5, end: 0 },
+                lifespan: 400,
+                blendMode: 'ADD',
+                emitting: false
+            });
+
+            // Controls - Keyboard
+            this.input.keyboard.on('keydown-SPACE', () => changeColor(this));
+
+            // Controls - Touch/Click
+            this.input.on('pointerdown', () => changeColor(this));
+
+            // Scroll speed increases over time
+            this.scrollSpeed = 2;
+            this.time.addEvent({
+                delay: 1000,
+                callback: () => { this.scrollSpeed = Math.min(this.scrollSpeed + 0.2, 8); },
+                loop: true
+            });
+
+            // Update display
+            document.getElementById('best-display').textContent = gameState.bestScore;
+        }
+
+        function update(time, delta) {
+            if (gameState.gameOver) return;
+
+            // Scroll background
+            bgColorIndex += 0.05;
+            this.bgStrips.forEach((strip, i) => {
+                strip.y += this.scrollSpeed;
+                if (strip.y > GAME_HEIGHT + 40) {
+                    strip.y = -40;
+                    bgColorIndex++;
+                }
+            });
+
+            // Update chameleon color to match current bg
+            updateChameleonColor(this);
+
+            // Move obstacles down
+            obstacles.getChildren().forEach(obs => {
+                obs.y += this.scrollSpeed;
+                obs.text.y = obs.y - 15;
+
+                // Remove if off screen
+                if (obs.y > GAME_HEIGHT + 50) {
+                    obs.destroy();
+                    gameState.score += 10;
+                }
+            });
+
+            // Spawn new obstacles
+            const lowestObstacle = obstacles.getChildren().reduce((max, obs) =>
+                obs.y > max ? obs.y : max, 0);
+
+            if (lowestObstacle < GAME_HEIGHT - 100) {
+                spawnObstacle(this, lowestObstacle + Phaser.Math.Between(120, 200));
+            }
+
+            // Score increases over time
+            gameState.score += delta * 0.01;
+            document.getElementById('score-display').textContent = Math.floor(gameState.score);
+
+            // Collision check - check if chameleon color matches obstacle color
+            obstacles.getChildren().forEach(obs => {
+                if (Math.abs(chameleon.y - obs.y) < 30) {
+                    const chamColorName = COLOR_NAMES[colorIndex];
+                    if (chamColorName !== obs.colorName) {
+                        endGame(this);
+                    }
+                }
+            });
+        }
+
+        function changeColor(scene) {
+            if (gameState.gameOver) return;
+
+            colorIndex = (colorIndex + 1) % COLOR_NAMES.length;
+            const newColor = COLORS[COLOR_NAMES[colorIndex]];
+            chameleon.fillColor = newColor;
+
+            // Particle burst
+            particles.setPosition(chameleon.x, chameleon.y);
+            particles.setParticleTint(newColor);
+            particles.explode(15);
+
+            gameState.currentColor = COLOR_NAMES[colorIndex];
+        }
+
+        function updateChameleonColor(scene) {
+            // Chameleon should auto-match background color every 2 seconds
+            // This is the "Mecca Chameleon" mechanic
+            const nearestBgIndex = Math.floor(chameleon.y / 80);
+            const targetColorName = COLOR_NAMES[nearestBgIndex % COLOR_NAMES.length];
+            const targetColor = COLORS[targetColorName];
+
+            chameleon.fillColor = targetColor;
+            colorIndex = COLOR_NAMES.indexOf(targetColorName);
+            gameState.currentColor = targetColorName;
+        }
+
+        function spawnObstacle(scene, yPos) {
+            const colorName = COLOR_NAMES[Phaser.Math.Between(0, COLOR_NAMES.length - 1)];
+            const color = COLORS[colorName];
+
+            // Create obstacle with hole
+            const holeX = Phaser.Math.Between(80, GAME_WIDTH - 80);
+            const holeWidth = 100;
+
+            // Left part
+            const left = scene.add.rectangle(holeWidth / 2, yPos, holeWidth, 20, color);
+            const leftPhys = obstacles.create(holeWidth / 2, yPos, null);
+            leftPhys.setSize(holeWidth, 20);
+            leftPhys.setVisible(false);
+            leftPhys.colorName = colorName;
+            leftPhys.text = scene.add.text(holeWidth / 2 - 30, yPos - 15, colorName.toUpperCase(), {
+                fontSize: '10px', color: '#fff', backgroundColor: '#00000088'
+            });
+
+            // Right part
+            const rightX = holeWidth + (GAME_WIDTH - holeWidth) / 2;
+            const right = scene.add.rectangle(rightX, yPos, GAME_WIDTH - holeWidth - holeWidth, 20, color);
+            const rightPhys = obstacles.create(rightX, yPos, null);
+            rightPhys.setSize(GAME_WIDTH - holeWidth - holeWidth, 20);
+            rightPhys.setVisible(false);
+            rightPhys.colorName = colorName;
+            rightPhys.text = scene.add.text(rightX - 40, yPos - 15, colorName.toUpperCase(), {
+                fontSize: '10px', color: '#fff', backgroundColor: '#00000088'
+            });
+        }
+
+        function hitObstacle(chameleon, obstacle) {
+            // If colors don't match, game over
+            const chamColorName = COLOR_NAMES[colorIndex];
+            if (chamColorName !== obstacle.colorName) {
+                endGame(this);
+            }
+        }
+
+        function endGame(scene) {
+            if (gameState.gameOver) return;
+            gameState.gameOver = true;
+
+            const finalScore = Math.floor(gameState.score);
+
+            // Update best score
+            if (finalScore > gameState.bestScore) {
+                gameState.bestScore = finalScore;
+                localStorage.setItem('cham_best', finalScore.toString());
+                document.getElementById('best-display').textContent = finalScore;
+            }
+
+            // Calculate reward
+            const estimatedReward = Math.floor(finalScore / 100) * gameState.multiplier;
+
+            // Show game over screen
+            document.getElementById('final-score').textContent = finalScore;
+            document.getElementById('reward-display').textContent = `Est. Reward: ${estimatedReward} $CHAM`;
+            document.getElementById('game-over').style.display = 'block';
+
+            // Show claim button if wallet connected
+            if (gameState.wallet) {
+                document.getElementById('claim-btn').style.display = 'block';
+                document.getElementById('claim-btn').dataset.score = finalScore;
+            }
+        }
+
+        function restartGame(scene) {
+            gameState.score = 0;
+            gameState.gameOver = false;
+            document.getElementById('score-display').textContent = '0';
+            document.getElementById('game-over').style.display = 'none';
+            document.getElementById('claim-btn').style.display = 'none';
+
+            // Reset chameleon
+            chameleon.y = GAME_HEIGHT - 100;
+            colorIndex = 2;
+            chameleon.fillColor = COLORS.green;
+
+            // Clear obstacles
+            obstacles.getChildren().forEach(obs => {
+                if (obs.text) obs.text.destroy();
+                obs.destroy();
+            });
+
+            // Respawn obstacles
+            for (let i = 0; i < 3; i++) {
+                spawnObstacle(scene, i * 200 + 100);
+            }
+
+            // Reset scroll speed
+            if (scene.scrollSpeed) scene.scrollSpeed = 2;
+        }
+
+        // Phantom Wallet Connect
+        async function connectPhantom() {
+            const btn = document.getElementById('wallet-btn');
+            btn.textContent = 'Connecting...';
+            btn.disabled = true;
+
+            try {
+                const { solana } = window;
+
+                if (!solana || !solana.isPhantom) {
+                    alert('Phantom wallet not found! Please install it from phantom.app');
+                    btn.textContent = 'Connect Phantom';
+                    btn.disabled = false;
+                    return;
+                }
+
+                const response = await solana.connect();
+                gameState.wallet = response.publicKey.toString();
+
+                btn.textContent = `Connected: ${response.publicKey.toString().slice(0, 4)}...${response.publicKey.toString().slice(-4)}`;
+                btn.style.background = 'linear-gradient(135deg, #10b981, #059669)';
+
+                // Show claim button if game over
+                if (gameState.gameOver) {
+                    document.getElementById('claim-btn').style.display = 'block';
+                }
+
+            } catch (err) {
+                console.error('Wallet connect error:', err);
+                btn.textContent = 'Connect Phantom';
+                btn.disabled = false;
+            }
+        }
+
+        async function claimReward() {
+            const btn = document.getElementById('claim-btn');
+            const score = parseInt(btn.dataset.score) || gameState.score;
+            const reward = Math.floor(score / 100) * gameState.multiplier;
+
+            if (!gameState.wallet) {
+                alert('Please connect wallet first!');
+                return;
+            }
+
+            btn.textContent = 'Claiming...';
+            btn.disabled = true;
+
+            // TODO: Call backend API to submit score and claim reward
+            // For now, simulate
+            setTimeout(() => {
+                alert(`Claimed ${reward} $CHAM!\nWallet: ${gameState.wallet}\nScore: ${score}`);
+                btn.textContent = `Claimed ${reward} $CHAM`;
+            }, 1000);
+        }
+
+        // Event listeners
+        document.getElementById('start-btn').addEventListener('click', () => {
+            document.getElementById('start-screen').style.display = 'none';
+            game.scene.restart();
+        });
+
+        document.getElementById('wallet-btn').addEventListener('click', connectPhantom);
+        document.getElementById('claim-btn').addEventListener('click', claimReward);
+        document.getElementById('restart-btn').addEventListener('click', () => {
+            restartGame(game.scene.scenes[0]);
+        });
+
+        // Wait for Phantom to load
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                if (window.solana && window.solana.isPhantom) {
+                    document.getElementById('wallet-btn').textContent = 'Connect Phantom';
+                }
+            }, 1000);
+        });
+    </script>
+</body>
+</html>
